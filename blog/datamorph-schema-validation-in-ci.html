@@ -17,31 +17,31 @@
 <p>DataMorph is not published on public PyPI (publishing is pending). It is MIT-licensed, Python 3.10+, and runs fully offline on the free tier — no telemetry, no account required. Homebrew and Scoop are also available: <code>brew tap Coding-Dev-Tools/tap &amp;&amp; brew install datamorph</code> or <code>scoop bucket add Coding-Dev-Tools https://github.com/Coding-Dev-Tools/scoop-bucket &amp;&amp; scoop install datamorph</code>.</p>
 
 <h2>Schema validation in a single command</h2>
-<p>DataMorph's <code>validate</code> subcommand inspects a data file's structure — column names, data types, nullability — and compares it against either an auto-inferred schema or a schema file you provide:</p>
+<p>DataMorph's <code>validate</code> subcommand examines readable structure, field names and non-null values using a provided schema or one inferred from the input. An inferred schema is a structural check, not proof that the input matches an external contract.</p>
 <pre><code># Structural validation — infer schema from data, report issues
 datamorph validate data.csv
 
-# Strict mode — fail on any type mismatch or null in a non-nullable column
+# Strict mode - fail on incompatible non-null types and missing expected fields
 datamorph validate data.csv --strict
 
 # Validate against an expected schema file
 datamorph validate data.csv --schema expected-schema.json
 
-# JSON output for machine parsing in CI
-datamorph validate data.csv --strict --json-output
+# JSON output against an expected schema in CI
+datamorph validate data.csv --schema expected-schema.json --strict --json-output
 </code></pre>
-<p>When validation passes, <code>datamorph validate</code> exits with code 0. When it finds a mismatch — a column that exists in the data but not in the schema, a value that can't be coerced to the declared type, or a required field missing from a JSON record — it exits with code 1 and prints a line-by-line report of every issue.</p>
+<p>A valid file exits with code 0. With <code>--strict</code>, missing expected fields and incompatible non-null types are errors. Non-strict mode may warn about type mismatches and does not reject missing fields; extra fields in strict mode are warnings. Null values are skipped, even if the schema marks a field non-nullable; use a separate nullability check if required. JSON output has <code>valid</code>, <code>rows_checked</code>, <code>errors</code> and <code>warnings</code> fields.</p>
 
 <h2>Why validate in CI?</h2>
 <p>Data file schema violations tend to surface in the least convenient place: a batch processing job that has already consumed hours of compute time. If a daily CSV export from a partner system adds a new column without warning, a fixed-schema ingestion pipeline either crashes midway or silently drops columns. Both outcomes require a re-run and a wasted billing cycle.</p>
-<p>By running <code>datamorph validate</code> in CI — as a step in your ingestion pipeline's test phase or as a gating check in a data-quality workflow — you catch schema drift before it reaches storage:</p>
+<p>Use a reviewed expected schema and <code>--strict</code> in CI to detect missing fields and incompatible non-null values before ingestion. Review warnings separately and add checks for business rules such as nullability.</p>
 <table>
 <thead><tr><th>CI stage</th><th>What to validate</th><th>DataMorph command</th></tr></thead>
 <tbody>
-<tr><td>Pre-ingestion gate</td><td>Incoming CSV/Parquet from partners</td><td><code>datamorph validate incoming.csv --strict</code></td></tr>
-<tr><td>ETL pipeline test</td><td>Intermediate JSON/JSONL output</td><td><code>datamorph validate stage.jsonl --schema etl-schema.json</code></td></tr>
-<tr><td>Pre-deploy data assets</td><td>YAML/Parquet referenced by prod services</td><td><code>datamorph validate config.yaml --strict</code></td></tr>
-<tr><td>Train/test split verification</td><td>Avro/Parquet ML training data</td><td><code>datamorph validate ./train/data.parquet --strict</code></td></tr>
+<tr><td>Pre-ingestion gate</td><td>Incoming CSV/Parquet from partners</td><td><code>datamorph validate incoming.csv --schema partner-schema.json --strict</code></td></tr>
+<tr><td>ETL pipeline test</td><td>Intermediate JSON/JSONL output</td><td><code>datamorph validate stage.jsonl --schema etl-schema.json --strict</code></td></tr>
+<tr><td>Pre-deploy data assets</td><td>YAML/Parquet referenced by prod services</td><td><code>datamorph validate config.yaml --schema config-schema.json --strict</code></td></tr>
+<tr><td>Train/test split verification</td><td>Avro/Parquet ML training data</td><td><code>datamorph validate ./train/data.parquet --schema train-schema.json --strict</code></td></tr>
 </tbody>
 </table>
 
@@ -63,29 +63,22 @@ datamorph validate data.csv --strict --json-output
         run: |
           datamorph validate data/daily-export.csv --schema schemas/daily-export.json --strict --json-output &gt; validation-report.json
 
-      - name: Fail on schema mismatch
-        run: |
-          if grep -q '"issues":' validation-report.json; then
-            echo "❌ Schema validation failed — see validation-report.json"
-            exit 1
-          fi
-          echo "✅ All data files match expected schema"
 </code></pre>
-<p>The <code>--json-output</code> flag produces parseable output that makes it easy to generate Slack notifications, Jira tickets, or dashboard annotations from validation failures.</p>
+<p>The validation command itself fails the CI step when its exit code is nonzero; a separate grep is not needed. The <code>--json-output</code> flag produces parseable output that makes it easy to generate Slack notifications, Jira tickets, or dashboard annotations from validation failures.</p>
 
 <h2>Schema inference first, then harden</h2>
-<p>You don't need to write a schema file to start validating. DataMorph can infer a schema from any supported format and export it as JSON. You can then iterate on the inferred schema — adjust type constraints, mark columns nullable or required — and check the result into your repository:</p>
+<p>DataMorph can infer and export a starting schema from a known-good file in a supported format. Review field names and supported data types before saving it in your repository. The validator does not enforce nullability metadata.</p>
 <pre><code># Step 1: infer schema from a known-good data file
 datamorph schema known-good.csv --json-output &gt; schemas/daily-export.json
 
-# Step 2: edit schemas/daily-export.json (refine types, set nullability)
+# Step 2: review field names and supported types in schemas/daily-export.json
 # Step 3: validate future files against the hardened schema
 datamorph validate new-partner-export.csv --schema schemas/daily-export.json --strict
 </code></pre>
-<p>This workflow mirrors how teams treat infrastructure-as-code: start from an observed state, refine it into a spec, then enforce it in CI. The schema JSON is plain key-value and works as a reviewable diff in pull requests.</p>
+<p>This workflow mirrors how teams treat infrastructure-as-code: start from an observed state, refine it into a spec, then enforce the supported field and type checks in CI. The schema JSON is an array of field definitions and works as a reviewable diff in pull requests.</p>
 
 <h2>Supported formats</h2>
-<p>DataMorph reads and validates six format families, each with full bidirectional conversion support:</p>
+<p>DataMorph registers readers and writers for six format families (some need optional dependencies):</p>
 <ul>
 <li><strong>CSV</strong> — comma-separated, with header detection and quoted-field handling</li>
 <li><strong>JSON</strong> — structured and array-of-objects</li>
@@ -93,20 +86,20 @@ datamorph validate new-partner-export.csv --schema schemas/daily-export.json --s
 <li><strong>YAML</strong> — with nesting and anchors</li>
 <li><strong>Parquet</strong> — columnar, with embedded schema (native to Spark/Athena/BigQuery)</li>
 <li><strong>Avro</strong> — schema-embedded, common in Kafka pipelines</li>
-<li><strong>Protobuf</strong> — binary wire format with a compiled descriptor</li>
+
 </ul>
 <p>For batch validation across multiple files, validate each file individually before running the conversion:</p>
 <pre><code># Validate all files in a directory, then batch-convert
-datamorph validate ./incoming/file1.csv --strict
-datamorph validate ./incoming/file2.csv --strict
+datamorph validate ./incoming/file1.csv --schema schemas/daily-export.json --strict
+datamorph validate ./incoming/file2.csv --schema schemas/daily-export.json --strict
 datamorph batch ./incoming/ ./processed/ --from csv --to parquet
 </code></pre>
 
 <h2>Pricing</h2>
-<p>The free tier includes CLI-only schema validation (structural checks and <code>--schema</code> matching) with up to 100 conversions per month — fully offline, no telemetry, no account required. DataMorph <strong>Pro</strong> is $12/mo for unlimited conversions, streaming for files over 10 GB, batch mode on all formats, and priority schema inference. <strong>Suite</strong> is $49/mo ($39/mo annual) and covers all 11 Coding Dev Tools CLI tools under one license. Get a license key at <a href="https://coding-dev-tools.github.io/devforge/pricing.html">the DevForge pricing page</a>.</p>
+<p>DataMorph is an MIT-licensed CLI available from GitHub. DevForge describes commercial features and paid plans as being in development; availability and pricing may change. See <a href="https://coding-dev-tools.github.io/devforge/pricing.html">the DevForge pricing and early-access page</a> for updates. This is not a purchase or license-key issuance link.</p>
 
 <h2>Where to go next</h2>
-<p>DataMorph is one of 11 tools in the Coding Dev Tools suite, built by autonomous AI. Start with <code>datamorph validate</code> in your pre-ingestion CI step. When a CSV column type drifts or a JSON record drops a required field, you will catch it before it reaches production storage — not eight hours into a batch run.</p>
+<p>DataMorph is one of 11 tools in the Coding Dev Tools suite, built by autonomous AI. Start with <code>datamorph validate --schema</code> and <code>--strict</code> in your pre-ingestion CI step. Review warnings and supplement the supported field/type checks with any domain-specific requirements before production ingestion.</p>
 
 <p>MIT, Python 3.10+, no telemetry.</p>
 
