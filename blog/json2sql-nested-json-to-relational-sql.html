@@ -4,21 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Convert nested JSON to relational SQL tables with json2sql | Coding Dev Tools</title>
-<meta name="description" content="Turn nested JSON — objects, arrays, and deeply composed structures — into normalized SQL INSERT statements. json2sql's --flatten mode auto-creates relational tables from nested data for PostgreSQL, MySQL, and SQLite. Free tier, no telemetry.">
+<meta name="description" content="Use json2sql --flatten to turn immediate object fields into columns and nonempty object-array fields into child tables for PostgreSQL, MySQL, and SQLite. Local MIT-licensed CLI with Python 3.10+; review the generated SQL before importing.">
+<style>
+pre { overflow-x: auto; }
+:not(pre) > code, th, td { overflow-wrap: anywhere; }
+</style>
 </head>
 <body>
 <h1>Convert nested JSON into relational SQL tables with json2sql</h1>
-<p>Real-world JSON is rarely flat. An API response is a user object with an embedded <code>address</code> object and an <code>orders</code> array; a webhook payload nests metadata three levels deep; an event stream wraps fields in <code>data</code> and <code>context</code> objects. If you load that JSON straight into a relational database, you end up either stuffing an entire blob into a single <code>JSON</code> column (unqueryable) or hand-writing a flattening script that breaks the moment the schema shifts. <strong>json2sql</strong> solves the middle path: give it nested JSON and the <code>--flatten</code> flag, and it generates normalized SQL INSERT statements across multiple relational tables — automatically.</p>
+<p>Real-world JSON is rarely flat. An API response might be a user object with an embedded <code>address</code> object and an <code>orders</code> array. If your target schema needs individual fields as relational columns or rows, <strong>json2sql</strong> can generate SQL with the <code>--flatten</code> flag: it expands the immediate fields of an embedded object into columns and nonempty array fields of the record consisting of objects into child tables. It does not recursively normalize arbitrary nesting; review deeper objects and arrays before importing.</p>
 
 <h2>Install</h2>
-<pre><code>pip install git+https://github.com/Coding-Dev-Tools/json2sql.git
+<pre tabindex="0" role="region" aria-label="Source installation command"><code>pip install git+https://github.com/Coding-Dev-Tools/json2sql.git
 </code></pre>
-<p>json2sql is <strong>not</strong> published on public PyPI (publishing is pending), so a bare <code>pip install json2sql-cli</code> will fail — use the <code>git+</code> command above. It is MIT-licensed, requires only Python 3.10+, and runs fully offline on the free tier — no telemetry, no phone-home, no account required. Homebrew and Scoop are also available: <code>brew tap Coding-Dev-Tools/tap &amp;&amp; brew install json2sql-cli</code> or <code>scoop bucket add Coding-Dev-Tools https://github.com/Coding-Dev-Tools/scoop-bucket &amp;&amp; scoop install json2sql-cli</code>.</p>
+<p>The public PyPI project <code>json2sql-cli</code> was not available when checked; use the <code>git+</code> command above. The source is MIT-licensed, requires Python 3.10+ with Typer and Rich, and converts local files or stdin in the CLI. Installing from GitHub requires network access and dependencies. The following Homebrew and Scoop commands are documented but those installation paths have not been verified here: <code>brew tap Coding-Dev-Tools/tap &amp;&amp; brew install json2sql-cli</code> or <code>scoop bucket add Coding-Dev-Tools https://github.com/Coding-Dev-Tools/scoop-bucket &amp;&amp; scoop install json2sql-cli</code>.</p>
 
-<h2>Flatten a nested object into linked tables</h2>
-<p>Consider a user record where the address is an embedded object:</p>
-<pre><code>// user.json
-{
+<h2>Flatten a nested object into columns</h2>
+<p>Consider a user record where the address is an embedded object. Save the following as <code>user.json</code>:</p>
+<pre tabindex="0" role="region" aria-label="Example user JSON"><code>{
   "id": 1,
   "name": "Ada Lovelace",
   "address": {
@@ -29,14 +32,13 @@
 }
 </code></pre>
 <p>Run json2sql with <code>--flatten</code> and a target dialect:</p>
-<pre><code>json2sql convert user.json --dialect postgres --flatten -o user.sql
+<pre tabindex="0" role="region" aria-label="Convert user JSON command"><code>json2sql convert user.json --dialect postgres --flatten -o user.sql
 </code></pre>
-<p>Instead of dumping the address into a JSON column, json2sql creates a normalized <code>address</code> table and references it from the parent <code>user</code> table via a foreign key (<code>address_id</code>). The result is queryable, indexable, and joins cleanly with the rest of your schema.</p>
+<p>For this input, json2sql flattens the address into <code>address_street</code>, <code>address_city</code>, and <code>address_zip</code> columns in the default <code>data</code> table, alongside <code>id</code> and <code>name</code>. It does not create a separate address table.</p>
 
 <h2>Turn JSON arrays into multiple INSERT rows</h2>
-<p>Arrays of objects map naturally to relational rows. Given a payload with an <code>orders</code> array:</p>
-<pre><code>// order.json
-{
+<p>Arrays of objects map naturally to relational rows. Save this payload with an <code>orders</code> array as <code>order.json</code>:</p>
+<pre tabindex="0" role="region" aria-label="Example order JSON"><code>{
   "id": 1,
   "customer": "Ada Lovelace",
   "orders": [
@@ -45,14 +47,14 @@
   ]
 }
 </code></pre>
-<p>json2sql emits one <code>INSERT</code> per array element into the child <code>orders</code> table, each linked back to its parent record:</p>
-<pre><code>json2sql convert order.json --dialect sqlite --flatten -o orders.sql
+<p>For this input, json2sql creates the <code>data</code> and <code>data_orders</code> tables. It emits one parent row and two child rows with <code>data_id</code> values matching the parent <code>id</code>. You can join on those columns; the generated SQL does not declare a foreign-key constraint.</p>
+<pre tabindex="0" role="region" aria-label="Convert order JSON commands"><code>json2sql convert order.json --dialect sqlite --flatten -o orders.sql
 sqlite3 test.db &lt; orders.sql
 </code></pre>
 
 <h2>Pick your dialect</h2>
 <p>json2sql emits correct INSERT syntax for three major engines, so the same nested JSON produces portable SQL:</p>
-<pre><code>json2sql convert data.json --dialect postgres   # PostgreSQL
+<pre tabindex="0" role="region" aria-label="Dialect command examples"><code>json2sql convert data.json --dialect postgres   # PostgreSQL
 json2sql convert data.json --dialect mysql      # MySQL
 json2sql convert data.json --dialect sqlite     # SQLite
 </code></pre>
@@ -67,7 +69,7 @@ json2sql convert data.json --dialect sqlite     # SQLite
 
 <h2>Use it in a pipeline</h2>
 <p>json2sql reads from stdin, so it drops into any shell or CI step. Generate seed data for integration tests, or transform a JSON export into INSERTs for a new system:</p>
-<pre><code># Pipe JSON straight into SQL
+<pre tabindex="0" role="region" aria-label="Pipeline command examples"><code># Pipe JSON straight into SQL
 cat fixtures.json | json2sql convert --dialect postgres --table events --flatten &gt; events.sql
 
 # GitHub Actions: prepare test data before running migrations
@@ -76,21 +78,18 @@ sqlite3 test.db &lt; seed.sql
 </code></pre>
 
 <h2>Why flatten instead of storing JSON blobs?</h2>
-<p>Storing nested JSON in a single column keeps the write simple but punishes every read: you can't index a nested field, joins become string-parsing exercises, and aggregations need a JSON-aware query engine. Flattening at conversion time — exactly what the <code>--flatten</code> flag does — moves the complexity to a one-off step and leaves you with boring, fast, queryable relational tables. json2sql's type inference auto-detects strings, numbers, booleans, and nulls, so the generated columns come out with sensible types rather than everything landing as <code>TEXT</code>.</p>
+<p>Keeping JSON in one column can be useful when you need the original structure. When you instead need ordinary relational columns or rows, flattening at conversion time can reduce repeated extraction of those fields. Database support for querying or indexing JSON varies by engine. json2sql infers column types from values and the chosen SQL dialect; review the generated schema, especially when input types vary or fields are deeply nested.</p>
 
 <h2>Pricing</h2>
-<p>json2sql is one of eleven CLI tools in the Coding Dev Tools suite. One license covers all of them.</p>
+<p>The public MIT-licensed source provides local JSON-to-SQL conversion, including file or stdin input, dialect and table selection, flattening, file or stdout output, and schema-only output. No paid plan or purchase route is verified here.</p>
 <table>
-<thead><tr><th>Plan</th><th>Price</th><th>Best for</th></tr></thead>
+<thead><tr><th>Option</th><th>What is available</th></tr></thead>
 <tbody>
-<tr><td>Free</td><td>$0</td><td>Individual devs, OSS — CLI only, limited rows per conversion.</td></tr>
-<tr><td>json2sql Individual</td><td>$9/mo ($7 billed annually)</td><td>Professional devs — unlimited rows, batch processing, schema generation.</td></tr>
-<tr><td>Suite (all 11 CLI tools)</td><td>$49/mo ($39 billed annually)</td><td>Full Coding Dev Tools toolkit — about 40% savings.</td></tr>
-<tr><td>Team</td><td>$79/mo ($63 billed annually)</td><td>Up to 5 devs — API access, CI/CD integration, priority support.</td></tr>
-<tr><td>Enterprise</td><td>Custom</td><td>SSO, RBAC, compliance reports, dedicated support.</td></tr>
+<tr><td>Local CLI</td><td>Generate SQL for PostgreSQL, MySQL or SQLite and review it before importing. Large-input performance is not established.</td></tr>
+<tr><td>Optional license integration</td><td>The source declares an optional <code>revenueholdings-license</code> package. Its installed behavior and paid entitlements have not been verified. The CLI supports a strict <code>--require-license</code> option that can reject missing or failed license checks.</td></tr>
 </tbody>
 </table>
-<p>The free tier runs fully offline with no row cap that blocks evaluation on small datasets — install it and flatten your first nested JSON today.</p>
+<p>No subscription prices, paid batch-processing features or hosted Team/Enterprise services are confirmed by the current public CLI source. Evaluate the source-based local conversion demonstrated above before relying on it.</p>
 
 <p><a href="https://github.com/Coding-Dev-Tools/json2sql">View json2sql on GitHub &rarr;</a></p>
 </body>

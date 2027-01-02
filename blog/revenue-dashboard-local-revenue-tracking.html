@@ -3,43 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Track revenue locally without a SaaS subscription | Coding Dev Tools</title>
-<meta name="description" content="Revenue Dashboard is a single-page HTML + Chart.js tool for tracking revenue across products and subsidiaries. Runs offline, exports to CSV.">
+<title>Revenue Dashboard project notes | Coding Dev Tools</title>
+<meta name="description" content="Overview of an internal project for local product and subsidiary revenue metrics; a public download is not currently available.">
 </head>
 <body>
-<h1>Track revenue locally without a SaaS subscription</h1>
-<p>I wanted a simple way to see how revenue moves across products and subsidiaries. The options I found were either hosted dashboards with logins and subscriptions, or spreadsheets I maintained by hand.</p>
+<h1>Revenue Dashboard project notes</h1>
+<p>Revenue Dashboard is an internal project exploring local browser views of product and subsidiary revenue metrics. It is not currently distributed publicly; no public download or checkout is offered in this article.</p>
 
-<p>Revenue Dashboard is just an HTML file plus Chart.js. Open it in a browser or serve it locally. No build step, no server, no telemetry, no account.</p>
+<h2>What a snapshot can show</h2>
+<p>Monthly recurring revenue (MRR) is a periodic measurement of recurring subscription revenue. It is not a payment ledger, cash received, or real-time sales feed. Sample charts are illustrative and should not be used as evidence of revenue.</p>
 
-<h2>Install</h2>
-<pre><code>open dashboard.html
-
-# or serve locally
-python -m http.server 8080
-# Visit http://localhost:8080/dashboard.html
-</code></pre>
-
-<h2>What it does</h2>
 <ul>
-<li>Revenue overview by product and subsidiary</li>
-<li>Monthly and quarterly trend charts</li>
-<li>Top performers and growth metrics</li>
-<li>Filter by date range, product, or subsidiary</li>
-<li>Export the current view to CSV</li>
+<li>View product and subsidiary metrics from a prepared snapshot.</li>
+<li>Export selected data to CSV; this is not a general-purpose CSV import interface.</li>
+<li>Chart.js is currently supplied remotely, so a fully offline first run is not verified.</li>
 </ul>
 
-<h2>Why it works</h2>
-<p>Everything runs in the browser. There is no backend, no database, and no account required. Open the file directly or serve it with any local HTTP server.</p>
+<h2>Distribution status</h2>
+<p>The source is not currently public. A reviewed public package would need to keep private data separate; installation and commercial availability are not established.</p>
 
-<h2>Export</h2>
-<p>Use the CSV export to pull the current view into a spreadsheet or accounting tool. The filter state is preserved on export so you do not have to reformat the slice manually.</p>
-
-<p>License: not declared in README. Source: <a href="https://github.com/Coding-Dev-Tools/revenue-dashboard">github.com/Coding-Dev-Tools/revenue-dashboard</a></p>
-
-<footer>
-  <p>Repo: <a href="https://github.com/Coding-Dev-Tools/revenue-dashboard">github.com/Coding-Dev-Tools/revenue-dashboard</a></p>
-</footer>
-<p><strong>Related guide:</strong> <a href="/track-revenue-locally-no-saas.html">Track Revenue Locally — No SaaS, No Login</a></p>
+<footer><p><a href="/">Explore available developer tools</a></p></footer>
+<p><strong>Related guide:</strong> <a href="/track-revenue-locally-no-saas.html">Track Revenue Locally — Project Overview</a></p>
 </body>
 </html>

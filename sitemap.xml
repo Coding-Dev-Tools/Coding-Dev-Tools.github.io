@@ -278,4 +278,11 @@
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
+  <!-- Incremental verified canonical services route added 2027-01-02; existing snapshot unchanged. -->
+  <url>
+    <loc>https://coding-dev-tools.github.io/services/</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>
