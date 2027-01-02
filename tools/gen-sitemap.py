@@ -20,6 +20,10 @@ def tree_html_paths():
                          capture_output=True, text=True, check=True).stdout
     return sorted(p for p in out.splitlines() if p.endswith(".html"))
 
+def page_url(path):
+    """Use the published services route; retain all other historical URLs."""
+    return BASE + ("services/" if path == "services/index.html" else path)
+
 def live_ok(url):
     try:
         with urlopen(url, timeout=15) as r:
@@ -44,7 +48,7 @@ def tier(path):
 def main():
     rows, skipped = [], []
     for p in tree_html_paths():
-        if live_ok(BASE + p):
+        if live_ok(page_url(p)):
             pri, cf = tier(p)
             rows.append((p, lastmod(p), pri, cf))
         else:
@@ -56,7 +60,7 @@ def main():
              f'<!-- Generated {today} by tools/gen-sitemap.py. Lists ONLY pages verified HTTP 200',
              '     on the LIVE site at generation time; not-yet-live pages are excluded until they resolve. -->']
     for p, lm, pri, cf in rows:
-        lines += ["  <url>", f"    <loc>{BASE}{p}</loc>", f"    <lastmod>{lm}</lastmod>",
+        lines += ["  <url>", f"    <loc>{page_url(p)}</loc>", f"    <lastmod>{lm}</lastmod>",
                   f"    <changefreq>{cf}</changefreq>", f"    <priority>{pri}</priority>", "  </url>"]
     lines.append("</urlset>")
     xml = "\n".join(lines) + "\n"
