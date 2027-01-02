@@ -325,9 +325,9 @@ schemaforge convert --from graphql --to sql --input schema.graphql --output sche
 <span class="comment"># Use with --canonical to verify all formats roundtrip through a single source of truth</span></code></pre>
 
   <p class="cmd-label">Diff two versions of your schema</p>
-  <pre><code><span class="comment"># Catch breaking changes before they land in production</span>
+  <pre><code><span class="comment"># Review supported schema differences before deployment</span>
 schemaforge diff schema-v1.sql schema-v2.sql
-<span class="comment"># Reports added/removed/modified tables, columns, indexes, and constraints</span></code></pre>
+<span class="comment"># Reports supported table, column and enum differences, plus added/removed named indexes</span></code></pre>
 
   <h2>CI integration</h2>
   <p>Add schema consistency checks to your CI pipeline to catch drift early:</p>
@@ -339,7 +339,7 @@ schemaforge diff schema-v1.sql schema-v2.sql
     schemaforge check --dir schemas/</code></pre>
 
   <p>
-    <code>schemaforge diff</code> exits non-zero when it finds differences, so the job fails if the schemas diverge. Pair it with the <code>check</code> command to verify consistency across all formats in a directory.
+    <code>schemaforge diff</code> reports differences for review; a successful comparison can exit with code 0 even when schemas differ. Use <code>schemaforge check</code> to fail CI when schema representations diverge or conversion fails. Include at least two supported schema files in the directory; with fewer, the command reports that comparison is not possible.
   </p>
 
   <h2>VS Code extension</h2>

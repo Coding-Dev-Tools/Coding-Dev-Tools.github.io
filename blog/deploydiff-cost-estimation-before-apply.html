@@ -23,13 +23,13 @@ deploydiff cost --tf plan.json
 # CloudFormation changeset
 deploydiff cost --cfn changeset.json
 
-# Supply custom pricing where the provider metadata is missing
+# Supply custom rates instead of local baseline estimates
 deploydiff cost --tf plan.json --pricing custom-pricing.json
 </code></pre>
-<p>The output lists each affected resource with its estimated cost before and after the change, then a total row showing the monthly difference. No separate billing API calls, no spreadsheet math — one command between <code>terraform plan</code> and <code>apply</code>.</p>
+<p>The output lists each affected resource with its estimated cost before and after the change, then a total row showing the monthly difference. These are local planning estimates, not billing API quotations - one command between <code>terraform plan</code> and <code>apply</code>.</p>
 
-<h2>Pricing data comes from the plan itself</h2>
-<p>DeployDiff reads provider-native pricing metadata embedded in Terraform and CloudFormation plan artifacts. For resources where the provider doesn't include cost data, pass a custom pricing file:</p>
+<h2>Pricing uses local baseline estimates</h2>
+<p>DeployDiff uses a bundled monthly USD baseline table for common AWS resources, looking up supported resource attributes and falling back to default estimates where needed. It does not obtain current rates from provider plan metadata. Actual pricing varies by region, usage and provider. Pass a custom JSON pricing file to override or extend the table:</p>
 <pre><code>deploydiff cost --tf plan.json --pricing custom-pricing.json
 </code></pre>
 
@@ -39,15 +39,15 @@ deploydiff cost --tf plan.json --pricing custom-pricing.json
 deploydiff preview --tf plan.json
 deploydiff cost --tf plan.json
 
-# Fail loudly when the plan contains destructive changes
-deploydiff preview --tf plan.json | grep -q "destroy" &amp;&amp; echo "WARNING: Contains destructive changes!"
+# Fail when the plan contains destructive changes
+deploydiff preview --tf plan.json --exit-on-destroy
 </code></pre>
 
 <h2>Works across three IaC providers</h2>
-<p>The same CLI handles Terraform plan JSON, CloudFormation change sets, and Pulumi preview files — so mixed-provider teams don't need three cost-review workflows. DeployDiff also pairs every estimate with a human-readable diff (<a href="blog/deploydiff-preview-infra-changes.html">preview guide</a>) and generated rollback commands, so the full review loop — what changes, what it costs, how to undo — lives in one tool.</p>
+<p>The same CLI handles Terraform plan JSON, CloudFormation change sets, and Pulumi preview files — so mixed-provider teams don't need three cost-review workflows. DeployDiff also pairs every estimate with a human-readable diff (<a href="/blog/deploydiff-preview-infra-changes.html">preview guide</a>) and optional generated rollback commands, so the review loop — what changes, what it costs, how to undo — lives in one tool.</p>
 
 <h2>Pricing</h2>
-<p>The CLI is MIT-licensed, Python 3.10+, and runs fully offline with no telemetry. Cost impact estimation is part of the paid tiers (per the per-tier feature table): <strong>DeployDiff Individual $15/mo</strong> ($12 billed annually) unlocks unlimited stacks and multi-provider support; <strong>Suite $49/mo</strong> covers all 11 Coding Dev Tools CLI tools under one license; Team ($79/mo) adds shared reports and Slack alerts. The free tier includes the CLI with 1 plan comparison — enough to try the workflow end to end before upgrading.</p>
+<p>DeployDiff is an MIT-licensed CLI available from GitHub. DevForge describes commercial features and paid plans as being in development; availability and pricing may change. See <a href="https://coding-dev-tools.github.io/devforge/pricing.html">the DevForge pricing and early-access page</a> for updates. The CLI currently labels cost estimation and rollback as Pro features; availability depends on the installed licensing configuration. Confirm feature availability before purchasing or relying on a commercial plan.</p>
 
 <footer>
   <p>Repo: <a href="https://github.com/Coding-Dev-Tools/deploydiff">github.com/Coding-Dev-Tools/deploydiff</a> &mdash; part of <a href="https://coding-dev-tools.github.io/devforge/">Coding Dev Tools</a></p>
