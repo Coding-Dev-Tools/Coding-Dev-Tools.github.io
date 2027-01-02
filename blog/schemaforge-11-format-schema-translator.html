@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Convert between 11 schema formats with clear migration review boundaries | Coding Dev Tools</title>
 <meta name="description" content="SchemaForge converts among 11 schema formats and documents the migration details that need review: Alembic is output-only, and its shared IR does not retain foreign-key or ORM relationship fields.">
+<style>
+.command-example { overflow-x: auto; }
+</style>
 </head>
 <body>
 <h1>Convert between 11 schema formats without copying by hand</h1>
@@ -12,7 +15,7 @@
 <p>SchemaForge supports 11 schema formats and 100 conversion directions. Alembic is generator-only: it is a target for generated migrations, not a source format.</p>
 
 <h2>Install from source</h2>
-<pre><code>pip install git+https://github.com/Coding-Dev-Tools/schemaforge.git
+<pre class="command-example" tabindex="0" role="region" aria-label="Installation and conversion commands"><code>pip install git+https://github.com/Coding-Dev-Tools/schemaforge.git
 schemaforge convert --from prisma --to drizzle --input schema.prisma
 </code></pre>
 
@@ -33,7 +36,7 @@ schemaforge convert --from prisma --to drizzle --input schema.prisma
 <p>Each parser builds the same internal schema representation, and each generator emits its target format from that representation. That makes it possible to add a format with one parser and one generator instead of pairwise converters, while keeping the documented relationship-review boundary visible.</p>
 
 <h2>Verification notes</h2>
-<p>SchemaForge documents source installation while PyPI publishing is pending. The documented install path is <code>pip install git+https://github.com/Coding-Dev-Tools/schemaforge.git</code>. Capability and limitation claims were verified against the SchemaForge README; the repository is available at https://github.com/Coding-Dev-Tools/schemaforge.</p>
+<p>SchemaForge documents source installation while PyPI publishing is pending. The documented install path is <code>pip install git+https://github.com/Coding-Dev-Tools/schemaforge.git</code>. Capability and limitation claims were verified against the SchemaForge README; the repository is available at <a href="https://github.com/Coding-Dev-Tools/schemaforge">https://github.com/Coding-Dev-Tools/schemaforge</a>.</p>
 
 <p><strong>Related guide:</strong> <a href="/sql-to-graphql-schema-generator.html">SQL to GraphQL schema generator</a></p>
 </body>
